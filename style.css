@@ -1,3 +1,7 @@
+:root {
+  --detail-outline: #c4d6ea;
+}
+
 /* body shenanigans */
 body {
   /* changes default value of body margin from 8 to 0*/
@@ -193,7 +197,7 @@ to hidden meaning if text goes off the screen, it wont be shown */
 }
 .detail-list li {
   padding: 8px 13px;
-  border: 2px solid #c4d6ea;
+  border: 2px solid var(--detail-outline);
   border-radius: 3px;
   color: #fff;
   font-size: 1rem;
@@ -251,6 +255,35 @@ to hidden meaning if text goes off the screen, it wont be shown */
 .name-window.is-water canvas { pointer-events: auto; touch-action: none; cursor: grab; }
 .name-window.is-water canvas:active { cursor: grabbing; }
 
+.water-demo-mouse {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.water-demo-mouse svg {
+  position: absolute;
+  bottom: 7px;
+  width: clamp(29px, 3vw, 40px);
+  transform: translateX(-50%) rotate(-10deg);
+  filter: drop-shadow(0 0 2px rgb(196 214 234 / 55%));
+}
+.mouse-left-button { fill: #616776; }
+.water-demo-mouse.is-pressed .mouse-left-button { fill: var(--detail-outline); }
+.water-demo-mouse.is-pressed::after {
+  content: "";
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--detail-outline);
+  border-radius: 50%;
+  animation: water-click .4s ease-out forwards;
+}
+@keyframes water-click {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(.2); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
 .water-toggle {
   position: absolute;
   left: clamp(10px, 2vw, 30px);
@@ -277,7 +310,6 @@ to hidden meaning if text goes off the screen, it wont be shown */
   color: #fff;
   font: 600 1.125rem/1 ui-rounded, "Trebuchet MS", system-ui, sans-serif;
   white-space: nowrap;
-  pointer-events: none;
   text-shadow: 0 1px 6px rgb(22 28 42 / 60%);
   transform: translateY(-50%);
 }

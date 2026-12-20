@@ -4,6 +4,7 @@
   const baseline = windowBox.querySelector(".name-baseline");
   const canvas = windowBox.querySelector("canvas");
   const button = windowBox.querySelector(".water-toggle");
+  const demoMouse = windowBox.querySelector(".water-demo-mouse");
   const nav = windowBox.querySelector(".topnav");
   const arrow = windowBox.querySelector("#navhider");
   const ctx = canvas.getContext("2d");
@@ -13,6 +14,7 @@
   const interactionRange = 1.55;
   let frame = 0, lastTime = 0, elapsed = 0;
   let grab = null;
+  let demo = null;
   const step = 1 / 90;
 
   function seed() {
@@ -58,13 +60,15 @@
         grab.x *= scaleX;
         grab.y *= scaleY;
       }
-      for (const p of particles) {
-        p.x *= scaleX;
-        p.y *= scaleY;
-        p.oldX *= scaleX;
-        p.oldY *= scaleY;
-        p.vx *= scaleX;
-        p.vy *= scaleY;
+      for (const drops of [particles, demo?.drops ?? []]) {
+        for (const p of drops) {
+          p.x *= scaleX;
+          p.y *= scaleY;
+          p.oldX *= scaleX;
+          p.oldY *= scaleY;
+          p.vx *= scaleX;
+          p.vy *= scaleY;
+        }
       }
     }
     width = box.width;
@@ -98,7 +102,7 @@
     }
   }
 
-  function advance() {
+  function advance(drops, held) {
     const reach = spacing * interactionRange;
     const radius = spacing * 0.64;
     const gravity = Math.max(420, Math.min(height * 2.8, 1700));
@@ -106,16 +110,16 @@
     const right = width - radius;
     const speedLimit = Math.sqrt(2 * gravity * height);
 
-    for (const p of particles) {
+    for (const p of drops) {
       p.oldX = p.x;
       p.oldY = p.y;
       p.vy += gravity * step;
     }
-    if (grab && grab.drops.length) {
-      const scoopRadius = spacing * Math.sqrt(grab.drops.length / Math.PI);
+    if (held && held.drops.length) {
+      const scoopRadius = spacing * Math.sqrt(held.drops.length / Math.PI);
       const damping = Math.exp(-10 * step);
-      for (const p of grab.drops) {
-        const dx = grab.x - p.x, dy = grab.y - p.y;
+      for (const p of held.drops) {
+        const dx = held.x - p.x, dy = held.y - p.y;
         const distance = Math.hypot(dx, dy);
         const stretch = Math.max(0, distance - scoopRadius);
         const spring = 82 + 260 * stretch / Math.max(1, distance);
@@ -126,7 +130,7 @@
         p.vy *= scale;
       }
     }
-    for (const p of particles) {
+    for (const p of drops) {
       p.smoothX = 0;
       p.smoothY = 0;
       p.x += p.vx * step;
@@ -135,20 +139,20 @@
 
     for (let pass = 0; pass < 3; pass++) {
       heads.fill(-1);
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
+      for (let i = 0; i < drops.length; i++) {
+        const p = drops[i];
         confine(p, radius);
         p.cell = (Math.floor(p.y / reach) + 1) * columns + Math.floor(p.x / reach) + 1;
         p.next = heads[p.cell];
         heads[p.cell] = i;
       }
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
+      for (let i = 0; i < drops.length; i++) {
+        const p = drops[i];
         for (let row = -1; row <= 1; row++) {
           const middle = p.cell + row * columns;
           for (let cell = middle - 1; cell <= middle + 1; cell++) {
-            for (let j = heads[cell]; j > i; j = particles[j].next) {
-              const q = particles[j];
+            for (let j = heads[cell]; j > i; j = drops[j].next) {
+              const q = drops[j];
               const dx = q.x - p.x, dy = q.y - p.y;
               const d2 = dx * dx + dy * dy;
               if (d2 >= reach * reach) continue;
@@ -171,7 +175,7 @@
         }
       }
     }
-    for (const p of particles) {
+    for (const p of drops) {
       confine(p, radius);
       p.vx += ((p.x - p.oldX) / step - p.vx) * 0.8;
       p.vy += ((p.y - p.oldY) / step - p.vy) * 0.8;
@@ -192,26 +196,106 @@
     }
   }
 
-  function draw(blend = 1) {
-    ctx.clearRect(0, 0, width, height);
+  function fillDrops(drops, blend, fill) {
     ctx.beginPath();
     const radius = spacing * 0.64;
-    for (const p of particles) {
+    for (const p of drops) {
       const x = p.oldX + (p.x - p.oldX) * blend;
       const y = p.oldY + (p.y - p.oldY) * blend;
       ctx.moveTo(x + radius, y);
       ctx.arc(x, y, radius, 0, Math.PI * 2);
     }
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = fill;
     ctx.fill();
+  }
+
+  function draw(blend = 1) {
+    ctx.clearRect(0, 0, width, height);
+    fillDrops(particles, blend, "#fff");
+    if (demo?.drops) {
+      ctx.save();
+      ctx.globalAlpha = demo.opacity;
+      fillDrops(demo.drops, blend, "rgba(210, 210, 210, 0.6)");
+      ctx.restore();
+    }
+  }
+
+  function stopDemo() {
+    if (!demo) return;
+    demo = null;
+    demoMouse.hidden = true;
+    demoMouse.classList.remove("is-pressed");
+  }
+
+  function ease(progress) {
+    const t = Math.max(0, Math.min(1, progress));
+    return t * t * (3 - 2 * t);
+  }
+
+  function updateDemo(delta) {
+    demo.time += delta;
+    const time = demo.time;
+    const pressAt = 1.2, liftAt = 1.45, releaseAt = 2.45, endAt = 3.2;
+    if (time >= endAt) {
+      stopDemo();
+      return;
+    }
+
+    const startX = width * .5;
+    const startY = navBottom + (height - navBottom) * .55;
+    let x = startX, y = startY;
+    if (time >= .55 && !demo.target) {
+      // Aim at a live droplet after the initial splash has had time to fall.
+      const aimX = width * .64, aimY = height - 8;
+      let closest = Infinity;
+      for (const p of particles) {
+        const distance = (p.x - aimX) ** 2 + (p.y - aimY) ** 2;
+        if (distance < closest) {
+          closest = distance;
+          demo.target = p;
+        }
+      }
+    }
+    if (demo.target && !demo.pickup) {
+      const approach = ease((time - .55) / (pressAt - .55));
+      x += (demo.target.x - x) * approach;
+      y += (Math.min(demo.target.y, height - 10) - y) * approach;
+      if (time >= pressAt) {
+        demo.pickup = { x: x / width, y: y / height };
+        demo.drops = dropsNear(x, y).map(p => ({ ...p }));
+        demo.grab = { x, y, drops: demo.drops };
+        demoMouse.classList.add("is-pressed");
+      }
+    }
+    if (demo.pickup) {
+      const lift = ease((time - liftAt) / .8);
+      x = demo.pickup.x * width;
+      y = demo.pickup.y * height;
+      x += (startX - x) * lift * .4;
+      y += (startY - y) * lift;
+      if (time < releaseAt) {
+        demo.grab.x = x;
+        demo.grab.y = y;
+      } else {
+        demo.grab = null;
+        demoMouse.classList.remove("is-pressed");
+      }
+    }
+    demoMouse.style.transform = `translate(${x}px, ${y}px)`;
+    demo.opacity = Math.min(ease(time / .18), ease((endAt - time) / (endAt - releaseAt)));
+    demoMouse.style.opacity = demo.opacity;
+    demoMouse.hidden = false;
   }
 
   function animate(time) {
     readHeaderBounds();
-    elapsed += lastTime ? Math.min(0.034, (time - lastTime) / 1000) : 0;
+    const delta = lastTime ? Math.min(0.034, (time - lastTime) / 1000) : 0;
+    if (demo) updateDemo(delta);
+    elapsed += delta;
     lastTime = time;
     while (elapsed >= step) {
-      advance();
+      advance(particles, grab);
+      if (demo?.drops) advance(demo.drops, demo.grab);
       elapsed -= step;
     }
     draw(elapsed / step);
@@ -222,15 +306,19 @@
   button.addEventListener("click", () => {
     if (particles) {
       cancelAnimationFrame(frame);
+      stopDemo();
       ctx.clearRect(0, 0, width, height);
       particles = null;
       grab = null;
     } else {
       const points = seed();
       if (!points.length) return;
-      button.classList.add("has-been-used");
       size();
       particles = points;
+      if (!button.classList.contains("has-been-used")) {
+        button.classList.add("has-been-used");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) demo = { time: 0 };
+      }
       lastTime = elapsed = 0;
       draw();
       frame = requestAnimationFrame(animate);
@@ -239,21 +327,23 @@
     button.setAttribute("aria-pressed", String(!!particles));
   });
 
+  function dropsNear(x, y) {
+    const range = Math.max(32, Math.min(80, width / 12));
+    return particles.filter(p => Math.hypot(p.x - x, p.y - y) <= range);
+  }
+
   function moveGrab(event) {
     if (!grab || grab.pointerId !== event.pointerId) return;
     const box = canvas.getBoundingClientRect();
     grab.x = Math.max(0, Math.min(width, event.clientX - box.left));
     grab.y = Math.max(0, Math.min(height, event.clientY - box.top));
-    if (grab.drops.length) return;
-
-    const range = Math.max(32, Math.min(80, width / 12));
-    for (const p of particles) {
-      if (Math.hypot(p.x - grab.x, p.y - grab.y) <= range) grab.drops.push(p);
-    }
+    if (!grab.drops.length) grab.drops = dropsNear(grab.x, grab.y);
   }
 
   canvas.addEventListener("pointerdown", event => {
-    if (!particles || !event.isPrimary || event.button !== 0 || grab) return;
+    if (!particles || !event.isPrimary || event.button !== 0) return;
+    stopDemo();
+    if (grab) return;
     canvas.setPointerCapture(event.pointerId);
     grab = { pointerId: event.pointerId, x: 0, y: 0, drops: [] };
     moveGrab(event);

@@ -4,7 +4,7 @@
 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=15">
     <link rel="shortcut icon" type="image/png" href="assets/img/favicon.png">
     <title>Home</title>
 
@@ -12,7 +12,7 @@
         src="assets/js/jquery-3.7.1.min.js">
     </script>
     <script src="assets/js/navigation.js?v=2" defer></script>
-    <script src="assets/js/special.js?v=3" defer></script>
+    <script src="assets/js/special.js?v=7" defer></script>
     <script src="assets/js/about.js" defer></script>
 
   </head>
@@ -29,7 +29,15 @@
         </header>
         <h1 id="home-name"><span class="name-letters">Weston Battles</span><i class="name-baseline" aria-hidden="true"></i></h1>
         <canvas class="name-water" aria-hidden="true"></canvas>
-        <button type="button" class="water-toggle" hidden aria-label="Water mode" aria-pressed="false">
+        <span class="water-demo-mouse" hidden aria-hidden="true">
+          <svg viewBox="0 0 36 48" fill="none" stroke-linejoin="round">
+            <rect x="3" y="2" width="30" height="44" rx="15" fill="#282a35" fill-opacity=".55" stroke="white" stroke-width="2.5"/>
+            <path class="mouse-left-button" d="M5 18a13 13 0 0 1 12-14v17H5Z"/>
+            <path d="M18 3v18M4 22h28" stroke="white" stroke-opacity=".7" stroke-width="1.5"/>
+            <rect x="15.5" y="9" width="5" height="9" rx="2.5" fill="white" stroke="#282a35" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <button type="button" class="water-toggle" hidden aria-label="Water mode" aria-description="Press and drag the water to lift it." aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2.8c-1.8 3.2-7 8.4-7 12a7 7 0 0 0 14 0c0-3.6-5.2-8.8-7-12Z"/>
             <path d="M8.5 15.2a3.6 3.6 0 0 0 3.1 3.4"/>
