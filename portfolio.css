@@ -80,10 +80,17 @@
   background-position: center;
   transition: transform .25s ease, filter .25s ease;
 }
+
+/* preview images for projects on portfolio page */
 .project-image-rust { background-image: url('assets/img/rust-road.png'); }
 .project-image-maze {
   background: #f3f0fe url('assets/img/maze-demo-preview.png') center / auto 100% no-repeat;
 }
+.project-image-linear-algebra {
+  background-image: url('assets/img/linear-algebra-preview.png');
+  background-size: auto 115%;
+}
+
 .project-copy h2 { margin: 10px 0; font-size: clamp(1.5rem, 2.6vw, 2.2rem); letter-spacing: -.025em; }
 .project-copy > p:not(.project-category) { margin: 0; color: #fff; font-size: 1.05rem; line-height: 1.6; }
 .project-category { margin: 0; }
